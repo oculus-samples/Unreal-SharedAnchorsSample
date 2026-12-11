@@ -129,7 +129,8 @@ static size_t OVR_wstrlcat(wchar_t* dest, const wchar_t* src, size_t destsize) {
 static bool OVR_GetOculusBaseDirectory(
     FilePathCharType* directoryPath,
     size_t directoryPathCapacity) {
-  DWORD length = directoryPathCapacity;
+  // RegGetValueW takes the buffer size in bytes, not characters.
+  DWORD length = (DWORD)(directoryPathCapacity * sizeof(*directoryPath));
   HKEY key = 0;
   // Query the 32bit key even if 64bit build
   LONG result = RegOpenKeyExW(
@@ -310,6 +311,7 @@ OVRPL_DECLARE_IMPORT(
      ovrKeyValuePair* configOptions,
      size_t numConfigOptions));
 OVRPL_DECLARE_IMPORT(ovrMessage*, ovr_PopMessage, ());
+OVRPL_DECLARE_IMPORT(bool, ovr_IsPlatformInitialized, ());
 OVRPL_DECLARE_IMPORT(void, ovr_PlatformInitializeStandaloneAccessToken, (const char* accessToken));
 OVRPL_DECLARE_IMPORT(
     ovrRequest,
@@ -322,6 +324,7 @@ static void LoadFunctions(ModuleHandleType hModule) {
   OVRPL_GETFUNCTION(hModule, ovr_PlatformInitializeWithAccessToken);
   OVRPL_GETFUNCTION(hModule, ovr_PlatformInitializeWithAccessTokenAndOptions);
   OVRPL_GETFUNCTION(hModule, ovr_PopMessage);
+  OVRPL_GETFUNCTION(hModule, ovr_IsPlatformInitialized);
   OVRPL_GETFUNCTION(hModule, ovr_PlatformInitializeStandaloneAccessToken);
   OVRPL_GETFUNCTION(hModule, ovr_Platform_InitializeStandaloneOculus);
 }
@@ -419,6 +422,24 @@ OVRPL_PUBLIC_FUNCTION(ovrMessage*) ovr_PopMessage() {
     return ovr_PopMessagePLPtr();
   }
   return nullptr;
+}
+
+// Callers use this to decide whether any other ovr_* call is safe, so it has to
+// be answerable before the library loads. Every non-shimmed symbol is
+// delay-loaded, so without this shim asking the question would itself fault.
+//
+// The pointer is checked as well as the result: OVR_FindLibraryPath publishes
+// Success into InitializeResult before loaderInitHelper reaches LoadFunctions,
+// so there is a window where the result says Success and the pointers are still
+// null. The Android loader guards the same call the same way.
+OVRPL_PUBLIC_FUNCTION(bool) ovr_IsPlatformInitialized() {
+  if (InitializeResult == ovrPlatformInitialize_Success &&
+      ovr_IsPlatformInitializedPLPtr != nullptr) {
+    return ovr_IsPlatformInitializedPLPtr();
+  }
+  // ovrPlatformInitialize_PreLoaded also lands here: the loader declined to bind an unvalidated
+  // resident copy and never ran LoadFunctions, so this answers false for the process lifetime.
+  return false;
 }
 
 // We also shim the standalone initializer just for consistency in debugging, basically a shorter

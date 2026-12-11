@@ -3,8 +3,31 @@
 // This file was @generated with LibOVRPlatform/codegen/main. Do not modify it!
 
 #include "OVRPlatformFunctions.h"
+#include "OVRPlatform.h"
 #include "OVRPlatformRequestsConverters.h"
 #include "OVRPlatformOptionsConverters.h"
+
+namespace
+{
+
+// Blueprints often poll these every tick until the platform is up, so each
+// function warns once rather than on every call.
+void OvrPlatformWarnNotReady(const TCHAR* FunctionName, bool& bWarned)
+{
+    if (bWarned)
+    {
+        return;
+    }
+    bWarned = true;
+    UE_LOG(
+        LogOvrPlatform,
+        Warning,
+        TEXT("%s was called before OvrPlatform finished initializing, so the call was skipped. ")
+        TEXT("Wait for OvrPlatformSubsystemStarted on your GameInstance, or poll Platform_IsInitialized."),
+        FunctionName);
+}
+
+} // namespace
 
 
 // ----------------------------------------------------------------------
@@ -105,19 +128,33 @@ bool UOvrFunctionsBlueprintLibrary::Platform_IsInitialized()
 
 FOvrId UOvrFunctionsBlueprintLibrary::Platform_GetLoggedInUserID()
 {
-#if PLATFORM_WINDOWS && WITH_EDITOR
-    return FOvrId{};
-#else
+    if (!ovr_IsPlatformInitialized())
+    {
+        static bool bWarned = false;
+        OvrPlatformWarnNotReady(TEXT("Platform_GetLoggedInUserID"), bWarned);
+        return FOvrId{};
+    }
     return FOvrId(ovr_GetLoggedInUserID());
-#endif
 }
 
 FString UOvrFunctionsBlueprintLibrary::Platform_GetLoggedInUserLocale()
 {
+    if (!ovr_IsPlatformInitialized())
+    {
+        static bool bWarned = false;
+        OvrPlatformWarnNotReady(TEXT("Platform_GetLoggedInUserLocale"), bWarned);
+        return FString();
+    }
     return UTF8_TO_TCHAR(ovr_GetLoggedInUserLocale());
 }
 
 void UOvrFunctionsBlueprintLibrary::Platform_SetDeveloperAccessToken(FString AccessToken)
 {
+    if (!ovr_IsPlatformInitialized())
+    {
+        static bool bWarned = false;
+        OvrPlatformWarnNotReady(TEXT("Platform_SetDeveloperAccessToken"), bWarned);
+        return;
+    }
     ovr_SetDeveloperAccessToken(TCHAR_TO_UTF8(*AccessToken));
 }

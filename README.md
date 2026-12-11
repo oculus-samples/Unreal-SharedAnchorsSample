@@ -89,7 +89,7 @@ You must follow the [prerequisites steps described in here](https://developers.m
 2. Create an application in your organisation to host this sample
 3. Add User ID and User Profile platform features to your application in Data Use Checkup
 4. Create test users to avoid waiting for Data Use Checkup review (optional)
-5. Change `[OnlineSubsystemOculus]` > `MobileAppId` in `DefaultEngine.ini` of this sample to match the ID of your app in the developer dashboard
+5. Change `[OnlineSubsystemOculus]` > `MobileAppId` (used on Android / Quest) and `RiftAppId` (used on Windows / Quest Link) in `DefaultEngine.ini` of this sample to match the ID of your app in the developer dashboard
 6. Change `[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]` > `PackageName` in `DefaultEngine.ini` of this sample to a unique name, for example `com.<yourorg>.UnrealSharedAnchorsTest`
 7. [Configure your app to upload to the Meta Quest developer dashboard](https://developers.meta.com/horizon/documentation/unreal/unreal-platform-tool) and upload it
 8. Login to your Quest devices with the test users you created earlier (optional)

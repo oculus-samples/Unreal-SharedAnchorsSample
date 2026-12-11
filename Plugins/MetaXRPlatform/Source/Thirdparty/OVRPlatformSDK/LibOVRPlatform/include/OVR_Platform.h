@@ -174,7 +174,11 @@
 /// The code example regarding how to initialize the Platform SDK, make a request and then 
 /// handle the response can be found in [reference guide](https://developer.oculus.com/reference/platform/latest/).
 
-OVRP_PUBLIC_FUNCTION(bool) ovr_IsPlatformInitialized();
+/// Whether the Platform SDK has finished initializing. Safe to call before
+/// initialization: the loader shims it (OVRPL_PUBLIC_FUNCTION) and answers
+/// false, because on Windows every non-init ovr_* symbol is delay-loaded and
+/// calling one before the library is present faults in the delay-load helper.
+OVRPL_PUBLIC_FUNCTION(bool) ovr_IsPlatformInitialized();
 
 #ifdef __ANDROID__
 #include <jni.h>
